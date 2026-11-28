@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { notificationsApi } from '../services/api';
 import { NotificationsRealtime, type RealtimeStatus } from '../services/realtime';
+import { disablePush, enablePush, getPushState, showPagePopup, syncPush, type PushState } from '../services/push';
 import type { NotificationItem } from '../types';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from './useAuth';
 
 /** Something changed: open lists (the bell dropdown, the notification centre) apply it to what they show. */
@@ -29,6 +31,10 @@ interface NotificationsState {
   removeRead: () => Promise<void>;
   refresh: () => Promise<void>;
   subscribe: (listener: (e: NotificationEvent) => void) => () => void;
+  /** System pop-ups on this computer. */
+  pushState: PushState;
+  turnOnPopups: () => Promise<PushState>;
+  turnOffPopups: () => Promise<void>;
 }
 
 const NotificationsContext = createContext<NotificationsState | undefined>(undefined);
@@ -93,6 +99,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setToast(n);
         if (toastTimer.current) clearTimeout(toastTimer.current);
         toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+        // Portal open in a background tab and the server doesn't push to this browser: show the pop-up from the page.
+        void showPagePopup(n, notificationLink(n)).catch(() => undefined);
       },
       onUnreadCount: setUnreadCount,
       onConnected: () => {
@@ -103,10 +111,40 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     });
     realtime.start();
     void refresh();
+    // Pop-ups were turned on earlier: make sure this browser is registered for the signed-in student.
+    void syncPush().then(getPushState).then(setPushState).catch(() => undefined);
     return () => {
       void realtime.stop();
     };
   }, [token, emit, refresh]);
+
+  // Clicking a pop-up when the portal can't be navigated by the service worker: it asks the page instead.
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      const data = e.data as { type?: string; url?: string } | null;
+      if (data?.type === 'open' && data.url) navigate(new URL(data.url).pathname);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [navigate]);
+
+  const [pushState, setPushState] = useState<PushState>('off');
+  useEffect(() => {
+    void getPushState().then(setPushState).catch(() => setPushState('unsupported'));
+  }, []);
+
+  const turnOnPopups = useCallback(async () => {
+    const state = await enablePush();
+    setPushState(state);
+    return state;
+  }, []);
+
+  const turnOffPopups = useCallback(async () => {
+    await disablePush();
+    setPushState(await getPushState());
+  }, []);
 
   // Coming back to the tab: make sure the badge is right (cheap: one count request).
   useEffect(() => {
@@ -168,8 +206,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<NotificationsState>(
-    () => ({ unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe }),
-    [unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe],
+    () => ({ unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe, pushState, turnOnPopups, turnOffPopups }),
+    [unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe, pushState, turnOnPopups, turnOffPopups],
   );
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }

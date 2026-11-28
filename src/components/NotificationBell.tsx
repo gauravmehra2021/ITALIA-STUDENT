@@ -4,6 +4,7 @@ import { NOTIFICATION_EMOJI, notificationLink, useNotifications } from '../hooks
 import { useI18n } from '../i18n';
 import type { NotificationItem } from '../types';
 import { Icon } from './Icons';
+import { PopupsPrompt } from './PopupsPrompt';
 import './notifications.css';
 
 const DROPDOWN_ITEMS = 6;
@@ -91,6 +92,8 @@ export function NotificationBell() {
           {status === 'reconnecting' || status === 'disconnected' ? (
             <div className="bell-offline">{t('notifications.offline')}</div>
           ) : null}
+
+          <PopupsPrompt compact />
 
           <div className="bell-list">
             {!recentLoaded ? (

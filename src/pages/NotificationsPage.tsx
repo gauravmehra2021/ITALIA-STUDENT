@@ -5,6 +5,7 @@ import { apply, NOTIFICATION_EMOJI, notificationLink, useNotifications } from '.
 import { Empty, ErrorState, Loading } from '../components/ui';
 import { Icon } from '../components/Icons';
 import { timeAgo } from '../components/NotificationBell';
+import { PopupsPrompt } from '../components/PopupsPrompt';
 import { useI18n } from '../i18n';
 import type { NotificationItem } from '../types';
 import './pages.css';
@@ -112,6 +113,8 @@ export function NotificationsPage() {
           )}
         </div>
       </div>
+
+      <div style={{ marginTop: 18 }}><PopupsPrompt /></div>
 
       <div className="notes-filters" role="tablist" aria-label={t('notifications.title')}>
         <button role="tab" aria-selected={filter === 'all'} className={`notes-filter ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>

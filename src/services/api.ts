@@ -184,6 +184,11 @@ export const notificationsApi = {
   markAllRead: () => post<NotificationBulkResult>('/api/notifications/read-all'),
   remove: (id: string) => request<NotificationBulkResult>(`/api/notifications/${id}`, { method: 'DELETE' }),
   removeRead: () => request<NotificationBulkResult>('/api/notifications/read', { method: 'DELETE' }),
+  /** System pop-ups (Web Push) for this browser. */
+  pushConfig: () => request<{ enabled: boolean; publicKey?: string | null }>('/api/notifications/push/config'),
+  pushSubscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string }; userAgent?: string }) =>
+    post<void>('/api/notifications/push/subscribe', body),
+  pushUnsubscribe: (endpoint: string) => post<void>('/api/notifications/push/unsubscribe', { endpoint }),
 };
 
 export const announcementsApi = {

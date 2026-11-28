@@ -8,6 +8,7 @@ import {
   getStoredUser,
   setStoredAuth,
 } from '../services/api';
+import { disablePush } from '../services/push';
 import type { AuthResponse, User } from '../types';
 
 interface AuthContextType {
@@ -58,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyOtp = useCallback(async (userId: string, code: string) => apply(await authApi.verifyOtp(userId, code)), [apply]);
 
   const logout = useCallback(async () => {
+    // Stop pop-ups of this student on this computer before the sign-in is gone (the preference stays for the next person).
+    await disablePush(true).catch(() => undefined);
     try {
       await authApi.logout();
     } catch {
