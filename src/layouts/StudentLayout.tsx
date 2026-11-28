@@ -7,6 +7,8 @@ import { AI_TUTOR_ENABLED } from '../lib/features';
 import { LanguageSelect } from '../i18n/LanguagePicker';
 import { Icon } from '../components/Icons';
 import { Logo } from '../components/ui';
+import { NotificationBell } from '../components/NotificationBell';
+import { NotificationsProvider, useNotifications } from '../hooks/useNotifications';
 import './layout.css';
 
 const ALL_NAV = [
@@ -26,7 +28,9 @@ const MOBILE_NAV = NAV.filter((n) => n.to !== '/tutor');
 export function StudentLayout() {
   return (
     <LearnerProvider>
-      <Shell />
+      <NotificationsProvider>
+        <Shell />
+      </NotificationsProvider>
     </LearnerProvider>
   );
 }
@@ -34,6 +38,7 @@ export function StudentLayout() {
 function Shell() {
   const { user, logout } = useAuth();
   const { summary } = useLearner();
+  const { unreadCount } = useNotifications();
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,6 +80,7 @@ function Shell() {
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <I size={20} />
               <span>{t(key)}</span>
+              {to === '/notifications' && unreadCount > 0 && <span className="nav-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </NavLink>
           ))}
         </nav>
@@ -118,6 +124,7 @@ function Shell() {
           </div>
           <div className="topbar-user">
             <LanguageSelect className="topbar-lang" />
+            <NotificationBell />
             <button className="avatar avatar-btn" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-label={t('nav.accountMenu')}>
               {initials}
             </button>
@@ -144,7 +151,10 @@ function Shell() {
       <nav className="tabbar" aria-label={t('nav.mainNav')}>
         {MOBILE_NAV.map(({ to, short, icon: I, end }) => (
           <NavLink key={to} to={to} end={end} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>
-            <I size={22} />
+            <span className="tab-icon">
+              <I size={22} />
+              {to === '/notifications' && unreadCount > 0 && <span className="tab-dot" aria-hidden />}
+            </span>
             <span>{t(short)}</span>
           </NavLink>
         ))}

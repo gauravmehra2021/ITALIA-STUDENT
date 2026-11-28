@@ -243,13 +243,35 @@ export interface ClassSession {
   batchName?: string | null;
 }
 
+/** Announcement, Class, Test, Security, System, Payment, Course, Lesson, Assignment, Material. */
+export type NotificationType = string;
+
 export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  type: string;
+  type: NotificationType;
   isRead: boolean;
   createdAtUtc: string;
+  readAtUtc?: string | null;
+  /** What the notification is about: "Course" | "Lesson" | "Unit" | "Assignment" | "Material" | "Class". */
+  relatedEntityType?: string | null;
+  relatedEntityId?: string | null;
+  courseId?: string | null;
+  senderName?: string | null;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface NotificationBulkResult {
+  affected: number;
+  unreadCount: number;
 }
 
 export interface Announcement {

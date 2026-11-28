@@ -8,7 +8,9 @@ import type {
   LearnerSummary,
   Lesson,
   LessonResult,
+  NotificationBulkResult,
   NotificationItem,
+  PagedResult,
   User,
 } from '../types';
 
@@ -173,8 +175,15 @@ export const classesApi = {
 };
 
 export const notificationsApi = {
+  /** Latest 50, newest first. */
   list: () => request<NotificationItem[]>('/api/notifications'),
-  markRead: (id: string) => post<void>(`/api/notifications/${id}/read`),
+  history: (page: number, pageSize = 20, unreadOnly = false) =>
+    request<PagedResult<NotificationItem>>(`/api/notifications/history?page=${page}&pageSize=${pageSize}&unreadOnly=${unreadOnly}`),
+  unreadCount: () => request<{ unreadCount: number }>('/api/notifications/unread-count'),
+  markRead: (id: string) => post<NotificationBulkResult>(`/api/notifications/${id}/read`),
+  markAllRead: () => post<NotificationBulkResult>('/api/notifications/read-all'),
+  remove: (id: string) => request<NotificationBulkResult>(`/api/notifications/${id}`, { method: 'DELETE' }),
+  removeRead: () => request<NotificationBulkResult>('/api/notifications/read', { method: 'DELETE' }),
 };
 
 export const announcementsApi = {
