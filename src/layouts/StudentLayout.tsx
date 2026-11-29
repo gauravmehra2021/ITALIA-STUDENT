@@ -93,10 +93,10 @@ function Shell() {
         </div>
         <div className="sidebar-user">
           <div className="avatar">{initials}</div>
-          <div className="sidebar-user-meta">
+          <NavLink to="/profile" className="sidebar-user-meta" title={t('nav.profile')}>
             <strong>{user?.fullName || t('common.student')}</strong>
             <span>{user?.email}</span>
-          </div>
+          </NavLink>
           <button className="icon-btn" onClick={onLogout} title={t('nav.signOut')} aria-label={t('nav.signOut')}>
             <Icon.Logout size={18} />
           </button>
@@ -134,6 +134,7 @@ function Shell() {
                   <strong>{user?.fullName}</strong>
                   <span>{user?.email}</span>
                 </div>
+                <NavLink to="/profile" className="user-menu-item" role="menuitem"><Icon.Lock size={18} /> {t('nav.profile')}</NavLink>
                 <LanguageSelect className="in-menu" />
                 {AI_TUTOR_ENABLED && <NavLink to="/tutor" className="user-menu-item" role="menuitem"><Icon.Sparkles size={18} /> {t('nav.tutor')}</NavLink>}
                 <NavLink to="/progress" className="user-menu-item" role="menuitem"><Icon.Chart size={18} /> {t('nav.myProgress')}</NavLink>

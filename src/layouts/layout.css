@@ -225,3 +225,7 @@
 @media (max-width: 380px) {
   .stat-chip.stars-chip { display: none; }
 }
+
+/* The name in the sidebar opens My profile. */
+a.sidebar-user-meta { color: inherit; text-decoration: none !important; border-radius: 10px; }
+a.sidebar-user-meta:hover strong { color: var(--blue-700); }

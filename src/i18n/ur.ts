@@ -43,6 +43,7 @@ export const ur: Dict = {
     xp: 'XP',
     starsEarned: 'کمائے گئے ستارے',
     totalXp: 'کل XP',
+    profile: "میری پروفائل",
   },
   home: {
     loading: 'آپ کا ڈیش بورڈ لوڈ ہو رہا ہے…',
@@ -391,6 +392,20 @@ export const ur: Dict = {
     join: 'شامل ہوں',
     cancelled: 'منسوخ',
     finished: 'ختم',
+  },
+  profile: {
+    title: "میری پروفائل",
+    subtitle: "آپ کے اکاؤنٹ کی معلومات اور پاس ورڈ۔",
+    name: "نام",
+    email: "ای میل",
+    detailsHint: "نام یا ای میل بدلنے کے لیے SS Europa ٹیم سے رابطہ کریں۔",
+    language: "ایپ کی زبان",
+    popups: "پاپ اپ اطلاعات",
+    changePassword: "پاس ورڈ بدلیں",
+    changePasswordHint: "کم از کم 8 حروف، حروف اور ایک نمبر کے ساتھ۔ اسے کسی سے شیئر نہ کریں۔",
+    currentPassword: "موجودہ پاس ورڈ",
+    savePassword: "پاس ورڈ بدلیں",
+    passwordChanged: "آپ کا پاس ورڈ بدل گیا۔ اگلی بار نئے پاس ورڈ سے سائن ان کریں۔",
   },
   notifications: {
     loading: 'اطلاعات لوڈ ہو رہی ہیں…',

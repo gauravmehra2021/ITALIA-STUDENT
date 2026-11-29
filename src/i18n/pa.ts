@@ -41,6 +41,7 @@ export const pa: Dict = {
     xp: 'XP',
     starsEarned: 'Kamaaye stars',
     totalXp: 'Kul XP',
+    profile: "Meri profile",
   },
   home: {
     loading: 'Tuhada dashboard load ho reha hai…',
@@ -389,6 +390,20 @@ export const pa: Dict = {
     join: 'Join karo',
     cancelled: 'Radd',
     finished: 'Khatam',
+  },
+  profile: {
+    title: "Meri profile",
+    subtitle: "Tuhade account di jaankari te password.",
+    name: "Naam",
+    email: "Email",
+    detailsHint: "Naam ja email badalan layi SS Europa team naal gal karo.",
+    language: "App di bhasha",
+    popups: "Pop-up notifications",
+    changePassword: "Password badlo",
+    changePasswordHint: "Ghat to ghat 8 akhar, letters te ik number naal. Kise naal share na karo.",
+    currentPassword: "Hun wala password",
+    savePassword: "Password badlo",
+    passwordChanged: "Tuhada password badal gaya. Agli vaar naven password naal sign in karo.",
   },
   notifications: {
     loading: 'Notifications load ho rahiyan han…',

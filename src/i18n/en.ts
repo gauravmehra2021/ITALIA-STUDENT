@@ -40,6 +40,7 @@ export const en = {
     xp: 'XP',
     starsEarned: 'Stars earned',
     totalXp: 'Total XP',
+    profile: "My profile",
   },
   home: {
     loading: 'Loading your dashboard…',
@@ -389,6 +390,20 @@ export const en = {
     join: 'Join',
     cancelled: 'Cancelled',
     finished: 'Finished',
+  },
+  profile: {
+    title: "My profile",
+    subtitle: "Your account details and password.",
+    name: "Name",
+    email: "Email",
+    detailsHint: "To change your name or email, please contact the SS Europa team.",
+    language: "App language",
+    popups: "Pop-up notifications",
+    changePassword: "Change password",
+    changePasswordHint: "Use at least 8 characters with letters and a number. Keep it private.",
+    currentPassword: "Current password",
+    savePassword: "Change password",
+    passwordChanged: "Your password was changed. Use the new password next time you sign in.",
   },
   notifications: {
     loading: 'Loading notifications…',

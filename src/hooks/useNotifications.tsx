@@ -103,6 +103,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         void showPagePopup(n, notificationLink(n)).catch(() => undefined);
       },
       onUnreadCount: setUnreadCount,
+      onRemoved: (ids, count) => {
+        ids.forEach((id) => emit({ kind: 'removed', id }));
+        setUnreadCount(count);
+        setToast((t) => (t && ids.includes(t.id) ? null : t));
+      },
       onConnected: () => {
         void refresh();
         listeners.current.forEach((l) => l({ kind: 'resync' }));

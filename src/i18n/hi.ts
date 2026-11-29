@@ -41,6 +41,7 @@ export const hi: Dict = {
     xp: 'XP',
     starsEarned: 'कमाए स्टार',
     totalXp: 'कुल XP',
+    profile: "मेरी प्रोफ़ाइल",
   },
   home: {
     loading: 'आपका डैशबोर्ड लोड हो रहा है…',
@@ -389,6 +390,20 @@ export const hi: Dict = {
     join: 'जॉइन करें',
     cancelled: 'रद्द',
     finished: 'ख़त्म',
+  },
+  profile: {
+    title: "मेरी प्रोफ़ाइल",
+    subtitle: "आपके अकाउंट की जानकारी और पासवर्ड।",
+    name: "नाम",
+    email: "ईमेल",
+    detailsHint: "नाम या ईमेल बदलने के लिए SS Europa टीम से संपर्क करें।",
+    language: "ऐप की भाषा",
+    popups: "पॉप-अप सूचनाएँ",
+    changePassword: "पासवर्ड बदलें",
+    changePasswordHint: "कम से कम 8 अक्षर, अक्षरों और एक नंबर के साथ। इसे किसी से शेयर न करें।",
+    currentPassword: "मौजूदा पासवर्ड",
+    savePassword: "पासवर्ड बदलें",
+    passwordChanged: "आपका पासवर्ड बदल गया। अगली बार नए पासवर्ड से साइन इन करें।",
   },
   notifications: {
     loading: 'सूचनाएँ लोड हो रही हैं…',
