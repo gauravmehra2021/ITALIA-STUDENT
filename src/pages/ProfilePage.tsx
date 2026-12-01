@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import { authApi } from '../services/api';
 import { Icon } from '../components/Icons';
 import { PopupsPrompt } from '../components/PopupsPrompt';
+import { PhoneInput } from '../components/PhoneInput';
 import { useI18n } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguagePicker';
 import './pages.css';
@@ -39,6 +40,8 @@ export function ProfilePage() {
           </dl>
           <p className="small muted">{t('profile.detailsHint')}</p>
 
+          <PhoneRow />
+
           <div className="profile-row">
             <span className="profile-label">{t('profile.language')}</span>
             <LanguageSelect />
@@ -52,6 +55,58 @@ export function ProfilePage() {
 
         <ChangePasswordCard onChanged={() => updateUser({ mustChangePassword: false })} />
       </div>
+    </div>
+  );
+}
+
+/** The student's mobile / WhatsApp number: country code first, then the number. */
+function PhoneRow() {
+  const { user, updateUser } = useAuth();
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(user?.phoneNumber ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await authApi.updateProfile(user.firstName, user.lastName, value.trim() || null);
+      updateUser({ phoneNumber: updated.phoneNumber ?? null });
+      setEditing(false);
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('login.error'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="profile-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+      <span className="profile-label">{t('profile.phone')}</span>
+      {saved && !editing && <div className="alert alert-success" role="status">{t('profile.phoneSaved')}</div>}
+      {!editing ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span className={user?.phoneNumber ? '' : 'muted'}>{user?.phoneNumber || t('profile.phoneNone')}</span>
+          <button type="button" className="btn btn-sm" onClick={() => { setValue(user?.phoneNumber ?? ''); setSaved(false); setEditing(true); }}>
+            {user?.phoneNumber ? t('profile.editPhone') : t('profile.addPhone')}
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={save} className="stack">
+          {error && <div className="alert alert-error" role="alert">{error}</div>}
+          <PhoneInput id="pf-phone" value={value} onChange={setValue} required codeLabel={t('login.countryCode')} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-primary btn-sm" disabled={busy || !value.trim()}>{t('profile.savePhone')}</button>
+            <button type="button" className="btn btn-sm" onClick={() => { setEditing(false); setError(null); }} disabled={busy}>{t('profile.cancel')}</button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

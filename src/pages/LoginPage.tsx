@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { authApi } from '../services/api';
 import { Logo } from '../components/ui';
 import { Icon } from '../components/Icons';
+import { PhoneInput } from '../components/PhoneInput';
 import { apiFromCode, useI18n } from '../i18n';
 import { LanguageSelect } from '../i18n/LanguagePicker';
 import { rememberTemporaryPassword } from './ChangePasswordPage';
@@ -36,6 +37,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
@@ -84,7 +86,7 @@ export function LoginPage() {
   const onRegister = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await register({ email, password, firstName: firstName.trim(), lastName: lastName.trim(), preferredLanguage: apiFromCode(lang) });
+      await register({ email, password, firstName: firstName.trim(), lastName: lastName.trim(), preferredLanguage: apiFromCode(lang), phoneNumber: phone });
       navigate('/courses');
     });
   };
@@ -216,6 +218,11 @@ export function LoginPage() {
                 </div>
               </div>
               {emailField()}
+              <div className="field">
+                <label htmlFor="reg-phone">{t('login.phone')}</label>
+                <PhoneInput id="reg-phone" value={phone} onChange={setPhone} required codeLabel={t('login.countryCode')} />
+                <span className="muted small">{t('login.phoneHint')}</span>
+              </div>
               {passwordField('login.password', 'new-password')}
               <button className="btn btn-success btn-lg btn-block" disabled={busy}>{busy ? t('login.creating') : t('login.createAccount')}</button>
               <p className="muted small" style={{ textAlign: 'center' }}>{t('login.sameAccount')}</p>

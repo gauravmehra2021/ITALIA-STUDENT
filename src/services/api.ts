@@ -136,7 +136,7 @@ const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT'
 export const authApi = {
   login: (email: string, password: string) =>
     post<AuthResponse>('/api/auth/login', { email, password, deviceId: deviceId(), deviceName: deviceName() }),
-  register: (payload: { email: string; password: string; firstName: string; lastName: string; preferredLanguage?: string }) =>
+  register: (payload: { email: string; password: string; firstName: string; lastName: string; preferredLanguage?: string; phoneNumber: string }) =>
     post<User>('/api/auth/register', { ...payload, preferredLanguage: payload.preferredLanguage ?? 'English' }),
   verifyOtp: (userId: string, code: string) =>
     post<AuthResponse>('/api/auth/verify-otp', { userId, code, deviceId: deviceId(), deviceName: deviceName() }),
@@ -145,6 +145,9 @@ export const authApi = {
     post<void>('/api/auth/reset-password', payload),
   changePassword: (currentPassword: string, newPassword: string) =>
     post<User>('/api/auth/change-password', { currentPassword, newPassword }),
+  /** The student's own details; used for the mobile number (name stays as it is). */
+  updateProfile: (firstName: string, lastName: string, phoneNumber: string | null) =>
+    put<User>('/api/account/profile', { firstName, lastName, phoneNumber }),
   logout: () => post<void>('/api/auth/logout').finally(clearStoredAuth),
 };
 

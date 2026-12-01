@@ -15,7 +15,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   login: (email: string, password: string) => Promise<AuthResponse>;
-  register: (payload: { email: string; password: string; firstName: string; lastName: string; preferredLanguage?: string }) => Promise<AuthResponse>;
+  register: (payload: { email: string; password: string; firstName: string; lastName: string; preferredLanguage?: string; phoneNumber: string }) => Promise<AuthResponse>;
   verifyOtp: (userId: string, code: string) => Promise<AuthResponse>;
   logout: () => Promise<void>;
   /** Updates the signed-in user kept in memory and on this device (e.g. after changing the language). */
@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => apply(await authApi.login(email.trim(), password)), [apply]);
 
   const register = useCallback(
-    async (payload: { email: string; password: string; firstName: string; lastName: string; preferredLanguage?: string }) => {
+    async (payload: { email: string; password: string; firstName: string; lastName: string; preferredLanguage?: string; phoneNumber: string }) => {
       await authApi.register({ ...payload, email: payload.email.trim() });
       return apply(await authApi.login(payload.email.trim(), payload.password));
     },

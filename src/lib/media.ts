@@ -3,6 +3,7 @@ import { API_BASE } from '../services/api';
 /** Course media paths from the API (/content/…, /uploads/…) become absolute URLs. */
 export function mediaUrl(url?: string | null): string | null {
   if (!url) return null;
+  if (url.startsWith('s3:')) return null;
   if (/^(https?:|data:|blob:)/i.test(url)) return url;
   return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 }
