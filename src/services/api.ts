@@ -175,6 +175,8 @@ export const learnApi = {
 export const classesApi = {
   list: () => request<ClassSession[]>('/api/classes'),
   meeting: (id: string) => request<ClassSession>(`/api/classes/${id}/meeting`),
+  /** Removes a past class from this student's own list (others still see it). */
+  hide: (id: string) => post<unknown>(`/api/classes/${id}/hide`),
 };
 
 export const notificationsApi = {

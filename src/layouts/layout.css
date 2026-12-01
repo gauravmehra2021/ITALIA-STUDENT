@@ -193,6 +193,12 @@
   .topbar-mobile-brand { display: flex; }
   .topbar-stats { gap: 6px; }
   .stat-chip { padding: 5px 9px; font-size: 0.85rem; }
+  /* Phones: logo only in the top bar, so the brand never wraps onto two lines next to the counters. */
+  .topbar-mobile-brand > strong { white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  .topbar-mobile-brand > strong { display: none; }
+  .topbar { gap: 8px; }
   .content { padding: 8px 16px calc(88px + env(safe-area-inset-bottom)); }
   .tabbar {
     display: grid;

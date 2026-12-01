@@ -54,17 +54,30 @@ export function LiveClassesPage() {
       {past.length > 0 && (
         <section>
           <div className="section-title"><h2>{t('live.past')}</h2></div>
-          <div className="stack" style={{ gap: 12 }}>{past.slice(0, 10).map((c) => <ClassRow key={c.id} session={c} past />)}</div>
+          <div className="stack" style={{ gap: 12 }}>{past.slice(0, 10).map((c) => <ClassRow key={c.id} session={c} past onRemoved={reload} />)}</div>
         </section>
       )}
     </div>
   );
 }
 
-function ClassRow({ session, past = false }: { session: ClassSession; past?: boolean }) {
+function ClassRow({ session, past = false, onRemoved }: { session: ClassSession; past?: boolean; onRemoved?: () => void }) {
   const { t, locale } = useI18n();
   const [joining, setJoining] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    setRemoving(true);
+    setError(null);
+    try {
+      await classesApi.hide(session.id);
+      onRemoved?.();
+    } catch {
+      setError(t('live.removeError'));
+      setRemoving(false);
+    }
+  }
   const start = new Date(session.scheduledAtUtc);
   const startsSoon = !past && Date.now() >= start.getTime() - 15 * 60000;
 
@@ -102,7 +115,21 @@ function ClassRow({ session, past = false }: { session: ClassSession; past?: boo
           <Icon.Video size={18} /> {joining ? t('live.opening') : startsSoon ? t('live.joinNow') : t('live.join')}
         </button>
       )}
-      {past && <span className="badge badge-gray">{session.status === 'Cancelled' ? t('live.cancelled') : t('live.finished')}</span>}
+      {past && (
+        <div className="class-past-tools">
+          <span className="badge badge-gray">{session.status === 'Cancelled' ? t('live.cancelled') : t('live.finished')}</span>
+          <button
+            type="button"
+            className="class-remove"
+            onClick={() => void remove()}
+            disabled={removing}
+            title={t('live.removeFromList')}
+            aria-label={`${t('live.removeFromList')}: ${session.title}`}
+          >
+            <Icon.X size={16} />
+          </button>
+        </div>
+      )}
     </article>
   );
 }

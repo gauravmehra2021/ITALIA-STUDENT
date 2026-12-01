@@ -386,6 +386,8 @@ export const pa: Dict = {
     noneEnrolled: 'Tuhada teacher jaldi agli class rakhega — tuhanu notification aa jaayegi.',
     noneNotEnrolled: 'Live classan join karan layi kise course vich enroll karo.',
     past: 'Pichhliyan classan',
+    removeFromList: 'Meri list ton hatao',
+    removeError: 'Class hatayi nahi ja saki. Dubara try karo.',
     noLink: 'Meeting da link abhi nahi aaya. Class ton kujh minute pehlan dobara koshish karo.',
     openError: 'Class khul nahi saki.',
     opening: 'Khul rahi hai…',

@@ -191,6 +191,22 @@ a.lesson-row:hover { border-color: var(--blue-500); transform: translateX(2px); 
 /* ── Live classes ────────────────────────────────────────────────────── */
 
 .class-row { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
+.class-past-tools { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; flex: none; }
+.class-remove {
+  display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+  cursor: pointer; transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.class-remove:hover:not(:disabled) { background: var(--red-100, #fde4e6); color: var(--red-600); border-color: var(--red-600); }
+.class-remove:disabled { opacity: 0.5; cursor: default; }
+/* Phones: date + details on top, the Join button full width below. */
+@media (max-width: 560px) {
+  .class-row { flex-wrap: wrap; gap: 12px; padding: 14px; }
+  .class-row .class-info { flex: 1 1 calc(100% - 80px); }
+  .class-row > .btn { flex: 1 1 100%; justify-content: center; }
+  .class-past-tools { margin-inline-start: 76px; }
+}
 .class-date {
   width: 64px;
   flex: none;

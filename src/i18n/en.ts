@@ -386,6 +386,8 @@ export const en = {
     noneEnrolled: 'Your teacher will schedule the next class soon — you\'ll get a notification.',
     noneNotEnrolled: 'Enroll in a course to join its live classes.',
     past: 'Past classes',
+    removeFromList: 'Remove from my list',
+    removeError: 'Could not remove the class. Please try again.',
     noLink: 'The meeting link isn\'t available yet. Try again a few minutes before the class.',
     openError: 'Could not open the class.',
     opening: 'Opening…',
