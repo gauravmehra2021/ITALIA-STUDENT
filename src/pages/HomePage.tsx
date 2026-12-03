@@ -1,14 +1,15 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useAsync } from '../hooks/useAsync';
-import { announcementsApi, classesApi, learnApi } from '../services/api';
+import { announcementsApi, dailyClassesApi, learnApi, type DailyClass } from '../services/api';
 import { ErrorState, Illustration, Loading, ProgressBar, ProgressRing } from '../components/ui';
 import { Icon } from '../components/Icons';
 import { useI18n } from '../i18n';
 import { AI_TUTOR_ENABLED } from '../lib/features';
 import { LanguageCard } from '../i18n/LanguagePicker';
 import { Tr } from '../i18n/content';
-import type { Announcement, ClassSession, LearnerSummary } from '../types';
+import type { Announcement, LearnerSummary } from '../types';
 import './pages.css';
 
 function greeting() {
@@ -31,7 +32,7 @@ export function HomePage() {
   const { data, error, loading, reload } = useAsync(async () => {
     const [summary, classes, notes, available] = await Promise.all([
       learnApi.me(),
-      classesApi.list().catch(() => [] as ClassSession[]),
+      dailyClassesApi.mine().catch(() => [] as DailyClass[]),
       announcementsApi.list().catch(() => [] as Announcement[]),
       // Courses this student may open (their batch's courses). Empty = not placed in a batch yet.
       learnApi.courses().then((c) => c.length).catch(() => 1),
@@ -43,9 +44,10 @@ export function HomePage() {
   if (error || !data) return <ErrorState message={error ?? t('home.loadError')} onRetry={reload} />;
 
   const { summary, classes, notes, available } = data;
+  // My batches' live classes: the one happening now, else the next one.
   const nextClass = classes
-    .filter((c) => new Date(c.scheduledAtUtc).getTime() > Date.now() - c.durationMinutes * 60000 && c.status !== 'Cancelled')
-    .sort((a, b) => +new Date(a.scheduledAtUtc) - +new Date(b.scheduledAtUtc))[0];
+    .filter((c) => c.nextStartUtc)
+    .sort((a, b) => +new Date(a.nextStartUtc!) - +new Date(b.nextStartUtc!))[0];
 
   return (
     <div className="page">
@@ -207,8 +209,14 @@ function ContinueCard({ summary }: { summary: LearnerSummary }) {
   );
 }
 
-function NextClassCard({ session }: { session?: ClassSession }) {
+function NextClassCard({ session }: { session?: DailyClass }) {
   const { t, locale } = useI18n();
+  // Re-check every 10 s so the card turns live (and blinks) 5 minutes before the start without a reload.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = window.setInterval(() => setNow(Date.now()), 10000);
+    return () => window.clearInterval(tick);
+  }, []);
   if (!session) {
     return (
       <div className="card card-pad next-class">
@@ -218,14 +226,14 @@ function NextClassCard({ session }: { session?: ClassSession }) {
       </div>
     );
   }
-  const when = new Date(session.scheduledAtUtc);
-  const live = Date.now() >= when.getTime() - 10 * 60000;
+  const when = new Date(session.nextStartUtc!);
+  const live = now >= when.getTime() - 5 * 60000 && (!session.nextEndUtc || now < new Date(session.nextEndUtc).getTime());
   return (
-    <div className="card card-pad next-class">
-      <div className="row"><span className="next-class-icon"><Icon.Video size={20} /></span><strong>{t('home.nextClass')}</strong>{live && <span className="badge badge-red">{t('home.liveSoon')}</span>}</div>
+    <div className={`card card-pad next-class ${live ? 'is-open' : ''}`}>
+      <div className="row"><span className="next-class-icon"><Icon.Video size={20} /></span><strong>{t('home.nextClass')}</strong>{live && <span className="badge badge-red">{t('live.liveNow')}</span>}</div>
       <div>
         <strong style={{ fontSize: '1.05rem' }}>{session.title}</strong>
-        <p className="muted small">{[session.batchName, session.courseTitle].filter(Boolean).join(' · ')}{session.batchName || session.courseTitle ? ' · ' : ''}{t('home.withTeacher', { name: session.mentorName ?? '' })}</p>
+        <p className="muted small">{session.startTime}–{session.endTime} ({t('live.italyTime')}){session.mentorName ? ` · ${t('home.withTeacher', { name: session.mentorName })}` : ''}</p>
       </div>
       <div className="row next-class-time">
         <Icon.Calendar size={18} />
@@ -233,7 +241,16 @@ function NextClassCard({ session }: { session?: ClassSession }) {
         <Icon.Clock size={18} />
         <span>{when.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
-      <Link to="/live-classes" className={`btn ${live ? 'btn-danger' : 'btn-primary'} btn-block`}>{live ? t('home.joinClass') : t('home.viewDetails')}</Link>
+      {live && session.meetingUrl ? (
+        <a href={session.meetingUrl} target="_blank" rel="noopener" className="btn btn-danger btn-block daily-join">
+          <Icon.Video size={18} /> {t('home.joinClass')}
+        </a>
+      ) : live ? (
+        // The page was opened before the class: the link comes with the Live classes page.
+        <Link to="/live-classes" className="btn btn-danger btn-block daily-join"><Icon.Video size={18} /> {t('home.joinClass')}</Link>
+      ) : (
+        <Link to="/live-classes" className="btn btn-primary btn-block">{t('home.viewDetails')}</Link>
+      )}
     </div>
   );
 }

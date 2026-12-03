@@ -172,6 +172,26 @@ export const learnApi = {
 
 // ── Live classes, notifications, AI ─────────────────────────────────────────
 
+/** A live class of one of my batches (days + time in Italy time). The link comes only while the class is open. */
+export interface DailyClass {
+  id: string;
+  title: string;
+  batchId: string;
+  batchName: string;
+  mentorName?: string | null;
+  days: string[];
+  startTime?: string | null;
+  endTime?: string | null;
+  meetingUrl?: string | null;
+  nextStartUtc?: string | null;
+  nextEndUtc?: string | null;
+  isOpen: boolean;
+}
+
+export const dailyClassesApi = {
+  mine: () => request<DailyClass[]>('/api/daily-classes/mine'),
+};
+
 export const classesApi = {
   list: () => request<ClassSession[]>('/api/classes'),
   meeting: (id: string) => request<ClassSession>(`/api/classes/${id}/meeting`),
@@ -194,6 +214,8 @@ export const notificationsApi = {
   pushSubscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string }; userAgent?: string }) =>
     post<void>('/api/notifications/push/subscribe', body),
   pushUnsubscribe: (endpoint: string) => post<void>('/api/notifications/push/unsubscribe', { endpoint }),
+  /** Sends a test pop-up to every browser where this student turned pop-ups on. */
+  pushTest: () => post<{ browsers: number; sent: number; failed: number; problems: string[] }>('/api/system/push-test'),
 };
 
 export const announcementsApi = {

@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { notificationsApi } from '../services/api';
 import { NotificationsRealtime, type RealtimeStatus } from '../services/realtime';
-import { disablePush, enablePush, getPushState, showPagePopup, syncPush, type PushState } from '../services/push';
+import { disablePush, enablePush, getPushState, getWebPushProblem, showPagePopup, syncPush, type PushState } from '../services/push';
 import type { NotificationItem } from '../types';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './useAuth';
 
 /** Something changed: open lists (the bell dropdown, the notification centre) apply it to what they show. */
@@ -33,13 +33,24 @@ interface NotificationsState {
   subscribe: (listener: (e: NotificationEvent) => void) => () => void;
   /** System pop-ups on this computer. */
   pushState: PushState;
+  /** Why pop-ups won't arrive while the portal is closed on this browser (null = fine / not tried). */
+  pushProblem: string | null;
   turnOnPopups: () => Promise<PushState>;
   turnOffPopups: () => Promise<void>;
+  /** Notifications the student must close one by one (blocking pop-up, oldest first). */
+  alerts: NotificationItem[];
+  /** Close = the student has seen it: marked as read. */
+  closeAlert: (id: string) => Promise<void>;
+  closeAllAlerts: () => Promise<void>;
+  /** True on the Notifications page (there the list itself shows everything, no blocking pop-up). */
+  onNotificationsPage: boolean;
 }
 
 const NotificationsContext = createContext<NotificationsState | undefined>(undefined);
 
 const TOAST_MS = 6000;
+/** Unread notifications this recent also pop up when the student opens the portal (missed while offline). */
+const BACKLOG_DAYS = 7;
 
 export function apply(list: NotificationItem[], e: NotificationEvent): NotificationItem[] {
   switch (e.kind) {
@@ -68,8 +79,39 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const listeners = useRef(new Set<(e: NotificationEvent) => void>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Blocking pop-ups. Kept in a ref too, so the live handler (created once per sign-in) sees the current page.
+  const location = useLocation();
+  const onNotificationsPage = location.pathname.startsWith('/notifications');
+  const onNotificationsPageRef = useRef(onNotificationsPage);
+  onNotificationsPageRef.current = onNotificationsPage;
+  const [alerts, setAlerts] = useState<NotificationItem[]>([]);
+  const queued = useRef(new Set<string>());
+  const backlogDone = useRef(false);
+
+  const addAlerts = useCallback((items: NotificationItem[]) => {
+    const fresh = items.filter((n) => !n.isRead && !queued.current.has(n.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((n) => queued.current.add(n.id));
+    setAlerts((list) => [...list, ...fresh].sort((a, b) => Date.parse(a.createdAtUtc) - Date.parse(b.createdAtUtc)));
+  }, []);
+
+  // Pop-ups closed in another tab or device: ask the server which are still unread and drop the rest.
+  const alertsCount = useRef(0);
+  alertsCount.current = alerts.length;
+  const pruneAlerts = useCallback(() => {
+    if (alertsCount.current === 0) return;
+    notificationsApi.list().then((list) => {
+      const unread = new Set(list.filter((n) => !n.isRead).map((n) => n.id));
+      // Not in the latest 50 any more: keep it (we can't tell), it was unread when it arrived.
+      setAlerts((cur) => cur.filter((n) => unread.has(n.id) || !list.some((x) => x.id === n.id)));
+    }).catch(() => undefined);
+  }, []);
+
   const emit = useCallback((e: NotificationEvent) => {
     setRecent((list) => apply(list, e));
+    // Read or deleted anywhere: it no longer needs to pop up.
+    if (e.kind === 'read' || e.kind === 'removed') setAlerts((list) => list.filter((n) => n.id !== e.id));
+    if (e.kind === 'readAll') setAlerts([]);
     listeners.current.forEach((l) => l(e));
   }, []);
 
@@ -96,13 +138,22 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       onNotification: (n) => {
         emit({ kind: 'new', notification: n });
         if (!n.isRead) setUnreadCount((c) => c + 1);
-        setToast(n);
-        if (toastTimer.current) clearTimeout(toastTimer.current);
-        toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+        if (onNotificationsPageRef.current) {
+          // The list on this page shows it at once: a short toast is enough.
+          setToast(n);
+          if (toastTimer.current) clearTimeout(toastTimer.current);
+          toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+        } else {
+          addAlerts([n]);
+        }
         // Portal open in a background tab and the server doesn't push to this browser: show the pop-up from the page.
         void showPagePopup(n, notificationLink(n)).catch(() => undefined);
       },
-      onUnreadCount: setUnreadCount,
+      onUnreadCount: (count: number) => {
+        setUnreadCount(count);
+        if (count === 0) setAlerts([]); // read in another tab or device
+        else pruneAlerts();
+      },
       onRemoved: (ids, count) => {
         ids.forEach((id) => emit({ kind: 'removed', id }));
         setUnreadCount(count);
@@ -117,11 +168,35 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     realtime.start();
     void refresh();
     // Pop-ups were turned on earlier: make sure this browser is registered for the signed-in student.
-    void syncPush().then(getPushState).then(setPushState).catch(() => undefined);
+    void syncPush()
+      .then(getPushState)
+      .then((s) => {
+        setPushState(s);
+        setPushProblem(getWebPushProblem());
+      })
+      .catch(() => undefined);
     return () => {
       void realtime.stop();
     };
-  }, [token, emit, refresh]);
+  }, [token, emit, refresh, addAlerts, pruneAlerts]);
+
+  // New sign-in: forget the previous student's pop-ups.
+  useEffect(() => {
+    backlogDone.current = false;
+    queued.current.clear();
+    setAlerts([]);
+    // The backlog must come from THIS sign-in's list, never the previous one.
+    setRecentLoaded(false);
+  }, [token]);
+
+  // Opening the portal: unread notifications of the last days (missed while offline) pop up too, once.
+  useEffect(() => {
+    if (!recentLoaded || backlogDone.current || !token) return;
+    backlogDone.current = true;
+    if (onNotificationsPageRef.current) return;
+    const since = Date.now() - BACKLOG_DAYS * 86400000;
+    addAlerts(recent.filter((n) => !n.isRead && Date.parse(n.createdAtUtc) >= since));
+  }, [recentLoaded, recent, token, addAlerts]);
 
   // Clicking a pop-up when the portal can't be navigated by the service worker: it asks the page instead.
   const navigate = useNavigate();
@@ -136,6 +211,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   const [pushState, setPushState] = useState<PushState>('off');
+  const [pushProblem, setPushProblem] = useState<string | null>(null);
   useEffect(() => {
     void getPushState().then(setPushState).catch(() => setPushState('unsupported'));
   }, []);
@@ -143,11 +219,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const turnOnPopups = useCallback(async () => {
     const state = await enablePush();
     setPushState(state);
+    setPushProblem(state === 'on' ? getWebPushProblem() : null);
     return state;
   }, []);
 
   const turnOffPopups = useCallback(async () => {
     await disablePush();
+    setPushProblem(null);
     setPushState(await getPushState());
   }, []);
 
@@ -156,11 +234,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const onVisible = () => {
       if (document.visibilityState === 'visible' && token) {
         notificationsApi.unreadCount().then((c) => setUnreadCount(c.unreadCount)).catch(() => undefined);
+        // Closed in another tab meanwhile: drop those pop-ups here too.
+        pruneAlerts();
       }
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [token]);
+  }, [token, pruneAlerts]);
 
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -203,6 +283,17 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
   }, [emit, refresh]);
 
+  const closeAlert = useCallback(async (id: string) => {
+    setAlerts((list) => list.filter((n) => n.id !== id));
+    await markRead(id);
+  }, [markRead]);
+
+  const closeAllAlerts = useCallback(async () => {
+    const ids = alerts.map((n) => n.id);
+    setAlerts([]);
+    await Promise.all(ids.map((id) => markRead(id)));
+  }, [alerts, markRead]);
+
   const subscribe = useCallback((listener: (e: NotificationEvent) => void) => {
     listeners.current.add(listener);
     return () => {
@@ -211,8 +302,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<NotificationsState>(
-    () => ({ unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe, pushState, turnOnPopups, turnOffPopups }),
-    [unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe, pushState, turnOnPopups, turnOffPopups],
+    () => ({ unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe, pushState, pushProblem, turnOnPopups, turnOffPopups, alerts, closeAlert, closeAllAlerts, onNotificationsPage }),
+    [unreadCount, recent, recentLoaded, status, toast, dismissToast, markRead, markAllRead, remove, removeRead, refresh, subscribe, pushState, pushProblem, turnOnPopups, turnOffPopups, alerts, closeAlert, closeAllAlerts, onNotificationsPage],
   );
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }

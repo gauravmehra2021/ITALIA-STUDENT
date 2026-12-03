@@ -8,6 +8,7 @@ import { LanguageSelect } from '../i18n/LanguagePicker';
 import { Icon } from '../components/Icons';
 import { Logo } from '../components/ui';
 import { NotificationBell } from '../components/NotificationBell';
+import { NotificationAlert } from '../components/NotificationAlert';
 import { NotificationsProvider, useNotifications } from '../hooks/useNotifications';
 import './layout.css';
 
@@ -65,6 +66,7 @@ function Shell() {
     return (
       <div className="immersive">
         <Outlet />
+        <NotificationAlert />
       </div>
     );
   }
@@ -147,6 +149,7 @@ function Shell() {
         <main className="content">
           <Outlet />
         </main>
+        <NotificationAlert />
       </div>
 
       <nav className="tabbar" aria-label={t('nav.mainNav')}>

@@ -55,6 +55,10 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
 /** True when the server pushes to this browser (so the page must not show its own pop-up too). */
 let webPushActive = false;
 
+/** Why background pop-ups (portal closed) don't work on this browser, or null when they do / weren't tried. */
+let webPushProblem: string | null = null;
+export const getWebPushProblem = () => webPushProblem;
+
 export async function getPushState(): Promise<PushState> {
   if (!pushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
@@ -72,14 +76,33 @@ export async function getPushState(): Promise<PushState> {
  */
 export async function syncPush(): Promise<void> {
   if ((await getPushState()) !== 'on') return;
-  await subscribeWebPush().catch(() => undefined);
+  await subscribeWebPush().catch(rememberProblem);
+}
+
+function rememberProblem(err: unknown): false {
+  webPushActive = false;
+  const raw = err instanceof Error && err.message ? err.message : '';
+  // The usual causes, in plain words (the raw browser text stays at the end for support).
+  if (/permission denied|push service|not available|AbortError/i.test(raw))
+    webPushProblem = `This browser blocks background pop-ups (Brave: turn on “Use Google services for push messaging”; private windows never allow them). ${raw}`.trim();
+  else if (/network|failed to fetch|cannot reach/i.test(raw))
+    webPushProblem = `No internet connection while registering. ${raw}`.trim();
+  else webPushProblem = raw || 'The browser could not register for pop-ups.';
+  return false;
 }
 
 async function subscribeWebPush(): Promise<boolean> {
   webPushActive = false;
-  if (!webPushSupported()) return false;
+  webPushProblem = null;
+  if (!webPushSupported()) {
+    webPushProblem = 'This browser does not support background pop-ups.';
+    return false;
+  }
   const config = await notificationsApi.pushConfig();
-  if (!config.enabled || !config.publicKey) return false;
+  if (!config.enabled || !config.publicKey) {
+    webPushProblem = 'Pop-ups are not set up on the server yet.';
+    return false;
+  }
 
   const reg = await registration();
   await navigator.serviceWorker.ready;
@@ -123,7 +146,7 @@ export async function enablePush(): Promise<PushState> {
   if (permission !== 'granted') return 'off';
   await registration();
   remember(true);
-  await subscribeWebPush().catch(() => false); // without Web Push the page-level pop-ups still work
+  await subscribeWebPush().catch(rememberProblem); // without Web Push the page-level pop-ups still work
   return 'on';
 }
 
@@ -135,6 +158,7 @@ export async function enablePush(): Promise<PushState> {
 export async function disablePush(keepPreference = false): Promise<void> {
   if (!keepPreference) remember(false);
   webPushActive = false;
+  webPushProblem = null;
   if (!pushSupported()) return;
   const reg = await navigator.serviceWorker.getRegistration('/');
   const sub = await reg?.pushManager?.getSubscription();

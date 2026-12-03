@@ -42,7 +42,9 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     // The portal is open and in front: its own toast shows the notification.
-    if (windows.some((w) => w.visibilityState === 'visible' && w.focused)) return;
+    // (A test pop-up the student asked for is always shown, so they can see that pop-ups work.)
+    const isTest = typeof n.id === 'string' && n.id.startsWith('test-');
+    if (!isTest && windows.some((w) => w.visibilityState === 'visible' && w.focused)) return;
 
     const emoji = ICONS[n.type] || '🔔';
     await self.registration.showNotification(`${emoji} ${n.title || 'SS Europa'}`, {
