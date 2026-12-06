@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { authApi } from '../services/api';
+import { authApi, LEGAL_LINKS, takeLoginNotice } from '../services/api';
 import { Logo } from '../components/ui';
 import { Icon } from '../components/Icons';
 import { PhoneInput } from '../components/PhoneInput';
@@ -43,7 +43,7 @@ export function LoginPage() {
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(() => takeLoginNotice());
   const [showPassword, setShowPassword] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
@@ -224,6 +224,12 @@ export function LoginPage() {
                 <span className="muted small">{t('login.phoneHint')}</span>
               </div>
               {passwordField('login.password', 'new-password')}
+              <p className="muted small auth-legal">
+                {t('login.agreePrefix')}{' '}
+                <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener noreferrer">{t('legal.terms')}</a>{' '}
+                {t('login.agreeAnd')}{' '}
+                <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener noreferrer">{t('legal.privacy')}</a>{t('login.agreeSuffix')}
+              </p>
               <button className="btn btn-success btn-lg btn-block" disabled={busy}>{busy ? t('login.creating') : t('login.createAccount')}</button>
               <p className="muted small" style={{ textAlign: 'center' }}>{t('login.sameAccount')}</p>
             </form>

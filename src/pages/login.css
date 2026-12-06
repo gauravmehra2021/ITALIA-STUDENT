@@ -128,3 +128,7 @@
 /* First sign-in with a temporary password: one centred card, no hero picture. */
 .auth.auth-single { grid-template-columns: 1fr; background: var(--bg); }
 .auth-single .auth-mobile-logo { justify-content: center; }
+
+/* "By creating an account you agree to…" line on the sign-up form */
+.auth-legal { text-align: center; margin: 0; }
+.auth-legal a { color: var(--blue-600); font-weight: 700; }

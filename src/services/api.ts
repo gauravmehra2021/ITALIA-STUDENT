@@ -149,7 +149,30 @@ export const authApi = {
   updateProfile: (firstName: string, lastName: string, phoneNumber: string | null) =>
     put<User>('/api/account/profile', { firstName, lastName, phoneNumber }),
   logout: () => post<void>('/api/auth/logout').finally(clearStoredAuth),
+  /** Deletes the student's own account for good (after the password check) and signs it out everywhere. */
+  deleteAccount: (password: string) => post<void>('/api/account/delete', { password }),
 };
+
+/** Legal pages on the public website. */
+export const LEGAL_LINKS = {
+  privacy: 'https://sseuropa.com/privacy-policy',
+  terms: 'https://sseuropa.com/terms',
+};
+
+/** One-time message for the sign-in page (e.g. after the account was deleted). */
+const NOTICE_KEY = 'sseuropa_student_notice';
+export function setLoginNotice(message: string) {
+  try { sessionStorage.setItem(NOTICE_KEY, message); } catch { /* private mode */ }
+}
+export function takeLoginNotice(): string | null {
+  try {
+    const m = sessionStorage.getItem(NOTICE_KEY);
+    sessionStorage.removeItem(NOTICE_KEY);
+    return m;
+  } catch {
+    return null;
+  }
+}
 
 // ── Learning ────────────────────────────────────────────────────────────────
 

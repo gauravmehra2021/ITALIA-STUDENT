@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { authApi } from '../services/api';
+import { authApi, LEGAL_LINKS, setLoginNotice } from '../services/api';
 import { Icon } from '../components/Icons';
 import { PopupsPrompt } from '../components/PopupsPrompt';
 import { PhoneInput } from '../components/PhoneInput';
@@ -55,6 +55,8 @@ export function ProfilePage() {
 
         <ChangePasswordCard onChanged={() => updateUser({ mustChangePassword: false })} />
       </div>
+
+      <AccountPrivacyCard />
     </div>
   );
 }
@@ -108,6 +110,63 @@ function PhoneRow() {
         </form>
       )}
     </div>
+  );
+}
+
+/** Links to the privacy policy / terms, and deleting the account for good (password needed). */
+function AccountPrivacyCard() {
+  const { logout } = useAuth();
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await authApi.deleteAccount(password);
+      setLoginNotice(t('profile.deleted'));
+      await logout();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('login.error'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card profile-card profile-privacy">
+      <h2 className="profile-h2"><Icon.File size={18} /> {t('profile.privacyTitle')}</h2>
+      <div className="profile-legal-links">
+        <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener noreferrer">{t('legal.privacy')}</a>
+        <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener noreferrer">{t('legal.terms')}</a>
+      </div>
+
+      <div className="profile-danger">
+        <div>
+          <strong>{t('profile.deleteTitle')}</strong>
+          <p className="small muted">{t('profile.deleteHint')}</p>
+        </div>
+        {!open ? (
+          <button type="button" className="btn btn-danger btn-sm" onClick={() => setOpen(true)}>{t('profile.deleteButton')}</button>
+        ) : (
+          <form onSubmit={remove} className="stack profile-delete-form">
+            <div className="alert alert-error" role="alert">{t('profile.deleteWarning')}</div>
+            {error && <div className="alert alert-error" role="alert">{error}</div>}
+            <div className="field">
+              <label htmlFor="pf-del-pw">{t('profile.deletePassword')}</label>
+              <input id="pf-del-pw" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" autoFocus />
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn-danger btn-sm" disabled={busy || !password}>{busy ? t('profile.deleting') : t('profile.deleteConfirm')}</button>
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => { setOpen(false); setPassword(''); setError(null); }}>{t('profile.cancel')}</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
   );
 }
 

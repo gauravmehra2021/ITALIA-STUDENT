@@ -17,6 +17,14 @@
 .profile-h2 { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; margin: 0 0 4px; }
 .profile-h2 svg { color: var(--blue-600); }
 .profile-card .alert { margin-bottom: 14px; }
+.profile-privacy { margin-top: 20px; }
+.profile-legal-links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 10px 0 4px; }
+.profile-legal-links a { color: var(--blue-600); font-weight: 700; }
+.profile-danger { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.profile-danger strong { color: var(--red-600); }
+.profile-danger p { margin: 4px 0 0; max-width: 560px; }
+.profile-delete-form { width: 100%; max-width: 480px; }
+.profile-delete-form .alert { margin-bottom: 0; }
 
 @media (max-width: 900px) {
   .profile-grid { grid-template-columns: minmax(0, 1fr); }
